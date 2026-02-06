@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Match Found — Start Screen Prototype (Collapsible Friends + Intro)</title>
+
+  <!-- Pixel heading font -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --pink-1:#ffd6e6;
+      --pink-2:#ffc9dc;
+      --accent:#ff88b3;
+      --screen:#fff9f9;
+      --muted:#666;
+      --shadow: rgba(0,0,0,0.15);
+      --transition: 300ms cubic-bezier(.2,.9,.25,1);
+    }
+
+    html,body{height:100%;margin:0;font-family:Roboto,system-ui,-apple-system,Segoe UI,Arial;}
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: linear-gradient(180deg,#ffeef6 0%, #fff 60%);
+      padding:24px;
+    }
+
+    /* Console shell */
+    .console{
+      width:920px;
+      max-width:96vw;
+      aspect-ratio: 16/9;
+      background: linear-gradient(180deg,var(--pink-1),var(--pink-2));
+      border-radius:18px;
+      box-shadow: 0 12px 30px var(--shadow), inset 0 3px 0 rgba(255,255,255,0.5);
+      position:relative;
+      padding:28px;
+      display:grid;
+      grid-template-columns: 1fr 220px;
+      gap:18px;
+      overflow:visible;
+    }
+
+    /* Left large screen frame */
+    .screen-frame{
+      background: #f6f0f0;
+      border-radius:8px;
+      padding:18px;
+      box-shadow: inset 0 6px 0 rgba(255,255,255,0.6);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      overflow:visible;
+    }
+
+    .screen{
+      width:86%;
+      height:86%;
+      background:var(--screen);
+      border-radius:6px;
+      border:6px solid #ecd8dd;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+      position:relative;
+      padding:22px 28px;
+      box-sizing:border-box;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-start;
+    }
+
+    .title{
+      font-family:'Press Start 2P', monospace;
+      font-size:32px;
+      letter-spacing:2px;
+      margin:12px 0 8px 0;
+      color:#111;
+    }
+
+    .subtitle{
+      font-family:'Press Start 2P', monospace;
+      font-size:12px;
+      margin-bottom:10px;
+      color:#111;
+    }
+
+    .press{
+      margin:8px 0 18px 0;
+      color:var(--muted);
+      font-weight:400;
+      opacity:0.95;
+      animation:blink 1.2s steps(2) infinite;
+    }
+    @keyframes blink{50%{opacity:0.1}100%{opacity:0.95}}
+
+    .status-list{
+      width:70%;
+      text-align:left;
+      color:#222;
+      font-size:14px;
+      line-height:1.8;
+      margin-top:6px;
+    }
+    .status-item{display:flex;justify-content:space-between;align-items:center;padding:2px 0;}
+    .status-key{color:#666;}
+    .status-val{font-weight:700;}
+
+    /* Friends popup (collapsible) */
+    .friends-wrapper{
+      position:absolute;
+      left:18px;
+      top:28px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      z-index:8;
+      transition: transform var(--transition), opacity var(--transition);
+    }
+
+    .friends-header{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      background:linear-gradient(180deg,#fff,#f7f7f7);
+      border:2px solid #ffdfe9;
+      padding:6px 8px;
+      border-radius:8px;
+      cursor:pointer;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.06);
+      user-select:none;
+    }
+    .friends-header h4{margin:0;font-size:12px;color:#b33;display:inline-flex;align-items:center;gap:6px}
+    .toggle-arrow{width:12px;height:12px;display:inline-block;transition:transform var(--transition)}
+    .toggle-arrow.collapsed{transform:rotate(-90deg)}
+
+    .friends{
+      width:170px;
+      background:linear-gradient(180deg,#fff,#f7f7f7);
+      border:2px solid #ffdfe9;
+      border-radius:6px;
+      padding:8px;
+      font-size:12px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.08);
+      overflow:hidden;
+      max-height:360px;
+      transition: max-height var(--transition), opacity var(--transition);
+    }
+    .friends.collapsed{max-height:0;padding-top:0;padding-bottom:0;opacity:0.0}
+    .friend{display:flex;justify-content:space-between;padding:6px 0;color:#333}
+    .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px}
+    .dot.online{background:#2ecc71}
+    .dot.offline{background:#dfe6ef}
+    .dot.busy{background:#ff6b6b}
+
+    /* right column: D-pad and start button */
+    .controls{
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      align-items:center;
+      justify-content:center;
+      padding-right:6px;
+    }
+
+    .dpad{
+      width:120px;height:72px;background:linear-gradient(#ffdde8,#ffd0e1);border-radius:8px;display:flex;align-items:center;justify-content:center;
+      box-shadow: inset 0 4px 0 rgba(255,255,255,0.6);
+    }
+    .dpad:after{
+      content:"";
+      width:48px;height:48px;background:transparent;border:6px solid rgba(0,0,0,0.04);border-radius:8px;position:absolute;transform:translateY(-6px); /* subtle frame */
+    }
+
+    .buttons{
+      display:flex;flex-direction:column;gap:10px;align-items:center;
+    }
+
+    .btn-row{display:flex;gap:8px}
+    .circle-btn{
+      width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid #ffdbe6;display:flex;align-items:center;justify-content:center;font-weight:700;color:#111;box-shadow:0 4px 8px rgba(0,0,0,0.06);
+      font-size:14px;
+    }
+
+    .start-wrap{
+      margin-top:6px;
+    }
+    .start-btn{
+      background: linear-gradient(180deg,#ff8fb4,#ff5d96);
+      color:white;
+      padding:12px 18px;
+      border-radius:8px;
+      border:3px solid rgba(0,0,0,0.06);
+      font-family:'Press Start 2P', monospace;
+      font-size:12px;
+      cursor:pointer;
+      box-shadow: 0 10px 20px rgba(255, 113, 161, 0.18);
+      transition: transform .12s ease, box-shadow .12s;
+      user-select:none;
+    }
+    .start-btn:active{transform:translateY(2px);box-shadow: 0 6px 12px rgba(0,0,0,0.06);}
+    .start-btn:hover{filter:brightness(1.03)}
+
+    /* footer name badge inside screen */
+    .player-badge{
+      position:absolute;
+      right:26px;
+      bottom:18px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      color:#444;
+      font-size:12px;
+      opacity:0.95;
+    }
+    .avatar{
+      width:18px;height:18px;border-radius:50%;background:linear-gradient(#fff,#ddd);border:2px solid #eee;box-shadow:0 2px 4px rgba(0,0,0,0.06)
+    }
+
+    /* intro fullscreen */
+    .intro-scene{
+      position:fixed;inset:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;
+      z-index:50;opacity:0;pointer-events:none;transition:opacity 360ms cubic-bezier(.2,.9,.25,1);
+    }
+    .intro-scene.show{opacity:1;pointer-events:auto}
+    .intro-box{max-width:90ch;padding:24px;text-align:center;}
+    .intro-line{
+      font-family: 'Press Start 2P', monospace;
+      font-size:20px;
+      letter-spacing:1px;
+      margin-bottom:18px;
+      opacity:0;transform:translateY(6px);
+      transition:opacity 480ms ease, transform 480ms ease;
+    }
+    .intro-line.visible{opacity:1;transform:translateY(0)}
+    .intro-continue{
+      background:transparent;border:2px solid #fff;color:#fff;padding:10px 14px;border-radius:8px;cursor:pointer;font-size:13px;
+    }
+
+    @media (max-width:720px){
+      .console{grid-template-columns: 1fr; aspect-ratio: 9/12; padding:16px;}
+      .controls{flex-direction:row;justify-content:space-between;padding:0 6px;}
+      .friends-wrapper{left:12px;top:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="console" role="application" aria-label="Game start screen" id="console">
+    <div class="screen-frame" aria-hidden="false">
+      <div class="friends-wrapper" id="friendsWrapper" aria-live="polite">
+        <div class="friends-header" id="friendsHeader" role="button" tabindex="0" aria-pressed="false" aria-label="Toggle friends list">
+          <h4>♥ FRIENDS</h4>
+          <div class="toggle-arrow" id="toggleArrow">▶</div>
+        </div>
+
+        <div class="friends" id="friendsList">
+          <div class="friend"><span><span class="dot online"></span> sahuuxx</span><span>●</span></div>
+          <div class="friend"><span><span class="dot offline"></span> ish__aan</span><span>○</span></div>
+          <div class="friend"><span><span class="dot online"></span> sreeee</span><span>●</span></div>
+          <div class="friend"><span><span class="dot busy"></span> aantikka</span><span>●</span></div>
+          <div class="friend"><span><span class="dot offline"></span> leoo_</span><span>○</span></div>
+          <div class="friend"><span><span class="dot online"></span> itspraanu</span><span>●</span></div>
+          <div class="friend"><span><span class="dot offline"></span> rahm_</span><span>○</span></div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen">
+        <div class="title">MATCH FOUND</div>
+        <div class="subtitle">PRESS START</div>
+
+        <div class="press">[ Press Enter or click START ]</div>
+
+        <div class="status-list" aria-live="polite">
+          <div class="status-item"><div class="status-key">Players</div><div class="status-val">2</div></div>
+          <div class="status-item"><div class="status-key">Mode</div><div class="status-val">Story</div></div>
+          <div class="status-item"><div class="status-key">Co‑op</div><div class="status-val">ENABLED</div></div>
+          <div class="status-item"><div class="status-key">Difficulty</div><div class="status-val">Long Distance</div></div>
+          <div class="status-item"><div class="status-key">Connection</div><div class="status-val">Stable</div></div>
+          <div class="status-item"><div class="status-key">Affection Level</div><div class="status-val">MAX</div></div>
+        </div>
+
+        <div class="player-badge" title="Signed in as">
+          <div class="avatar" aria-hidden="true"></div>
+          <div class="player-name">astrue09</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls" aria-hidden="false">
+      <div class="dpad" title="direction pad" aria-hidden="true">
+        <svg width="100" height="52" viewBox="0 0 100 52" fill="none" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none">
+          <rect x="2" y="2" width="96" height="48" rx="8" fill="#ffdfe9" stroke="#ffdfe9" />
+          <g transform="translate(10,6)" fill="#fff4f6">
+            <rect x="0" y="10" width="28" height="12" rx="4"/>
+            <rect x="10" y="0" width="12" height="28" rx="4"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="buttons" aria-hidden="false">
+        <div class="btn-row">
+          <div class="circle-btn" aria-hidden="true">X</div>
+          <div class="circle-btn" aria-hidden="true">Y</div>
+        </div>
+        <div class="btn-row">
+          <div class="circle-btn" aria-hidden="true">A</div>
+          <div class="circle-btn" aria-hidden="true">B</div>
+        </div>
+
+        <div class="start-wrap">
+          <button class="start-btn" id="startBtn" aria-label="Start game">START</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Intro full-screen scene (black screen with intro line) -->
+  <div class="intro-scene" id="introScene" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="intro-box">
+      <div id="introLine" class="intro-line" aria-live="polite"></div>
+      <button id="introContinue" class="intro-continue" aria-label="Continue into the story">Continue</button>
+    </div>
+  </div>
+
+  <script>
+    // Elements
+    const friendsHeader = document.getElementById('friendsHeader');
+    const friendsList = document.getElementById('friendsList');
+    const toggleArrow = document.getElementById('toggleArrow');
+    const startBtn = document.getElementById('startBtn');
+    const introScene = document.getElementById('introScene');
+    const introLine = document.getElementById('introLine');
+    const introContinue = document.getElementById('introContinue');
+
+    // Collapsible friends list logic
+    let friendsCollapsed = false;
+    function setFriendsCollapsed(collapsed, animate = true) {
+      friendsCollapsed = collapsed;
+      if (collapsed) {
+        friendsList.classList.add('collapsed');
+        toggleArrow.classList.add('collapsed');
+        friendsHeader.setAttribute('aria-pressed','true');
+        friendsHeader.setAttribute('title','Show friends list');
+      } else {
+        friendsList.classList.remove('collapsed');
+        toggleArrow.classList.remove('collapsed');
+        friendsHeader.setAttribute('aria-pressed','false');
+        friendsHeader.setAttribute('title','Hide friends list');
+      }
+    }
+
+    // Toggle by click or keyboard
+    friendsHeader.addEventListener('click', () => setFriendsCollapsed(!friendsCollapsed));
+    friendsHeader.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFriendsCollapsed(!friendsCollapsed); }
+    });
+
+    // Intro text / black screen behavior
+    const introTextLines = [
+      "In a thousand small moments, you found me.",
+      "Together we leveled up across nights and cities.",
+      "Now press continue to begin the next chapter."
+    ];
+
+    // Simple type/fade effect for the intro line(s)
+    function showIntroScene() {
+      introScene.classList.add('show');
+      introScene.setAttribute('aria-hidden','false');
+      // Start typing first line, then allow continue
+      typeLines(introTextLines, introLine, 36, () => {
+        introLine.classList.add('visible');
+        introContinue.focus();
+      });
+    }
+
+    // Typing helper (types lines sequentially into the element)
+    function typeLines(lines, element, speed = 40, done) {
+      element.textContent = '';
+      let li = 0;
+      function typeLine() {
+        if (li >= lines.length) { if (done) done(); return; }
+        const text = lines[li];
+        element.textContent = '';
+        let i = 0;
+        function tick() {
+          if (i <= text.length) {
+            element.textContent = text.slice(0,i);
+            element.classList.add('visible');
+            i++;
+            setTimeout(tick, speed);
+          } else {
+            // pause then next line (or finish)
+            li++;
+            if (li < lines.length) {
+              setTimeout(typeLine, 450);
+            } else {
+              if (done) done();
+            }
+          }
+        }
+        tick();
+      }
+      typeLine();
+    }
+
+    function hideIntroScene() {
+      introScene.classList.remove('show');
+      introScene.setAttribute('aria-hidden','true');
+      // placeholder for loading real scene:
+      goToNextScene();
+    }
+
+    // Start flow: when start pressed, show intro screen
+    function openStart() {
+      // collapse friends to reveal screen nice and tidy
+      setFriendsCollapsed(true);
+      // small delay for collapse animation, then show intro
+      setTimeout(() => showIntroScene(), 220);
+    }
+
+    // Hook when "Continue" in intro is pressed
+    function goToNextScene() {
+      // TODO: Replace this with actual story engine / scene loader integration.
+      // For prototype we'll just log and show a quick confirmation.
+      console.log('>> Entering first story scene (placeholder)');
+      // Example placeholder behavior:
+      alert('Next: load your first scene here (replace goToNextScene with your scene loader).');
+    }
+
+    // Event listeners
+    startBtn.addEventListener('click', openStart);
+    introContinue.addEventListener('click', hideIntroScene);
+
+    // Keyboard: Enter/Space to start; Escape to close intro
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.code === 'Space') && !introScene.classList.contains('show')) {
+        // Start if not already in intro
+        openStart();
+        e.preventDefault();
+      } else if (e.key === 'Escape' && introScene.classList.contains('show')) {
+        // Allow closing intro with Escape (and goToNextScene)
+        hideIntroScene();
+      }
+    });
+
+    // Accessibility: focus the start button on load
+    window.addEventListener('load', () => {
+      startBtn.focus();
+      setFriendsCollapsed(false);
+    });
+
+    // Expose hooks for integration
+    window.startGame = openStart;         // call to open intro
+    window.goToNextScene = goToNextScene; // call to advance to story engine
+  </script>
+</body>
+</html>
