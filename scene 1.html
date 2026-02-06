@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>June 25, 2025 — Interactive Scene</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-forest:#7bd389;
+      --ground:#5aa44a;
+      --sky:#74c7ff;
+      --panel-bg:#fff;
+      --accent:#ff7aa2;
+      --ui:#111;
+    }
+    html,body{height:100%;margin:0;font-family:Roboto,system-ui,-apple-system,Segoe UI,Arial;background:linear-gradient(#e6f7ff,#fff);}
+    .container{
+      width:100%;
+      max-width:1100px;
+      margin:24px auto;
+      position:relative;
+      user-select:none;
+    }
+
+    /* Scene frame (pixel-platform look) */
+    .stage{
+      background:
+        linear-gradient(#a6e28f,#65b75e) top/100% 64% no-repeat,
+        linear-gradient(#d6f1ff,#b6e3ff) 0 0 /100% 36% no-repeat;
+      border-radius:8px;
+      overflow:hidden;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+      aspect-ratio: 16/9;
+      position:relative;
+    }
+
+    /* decorative background layers (simple pixel-like) */
+    .sky{ position:absolute; inset:0; background:
+        linear-gradient(#87d7ff, #bfe9ff);
+      z-index:0;
+    }
+    .mountains{
+      position:absolute; left:8%; bottom:28%; width:84%; height:36%;
+      background:
+        radial-gradient(circle at 25% 60%, rgba(255,255,255,0.9) 0 6%, transparent 7%),
+        linear-gradient(135deg,#9cc4ff 0%, #a0d0a0 60%);
+      filter: contrast(1.02) saturate(1.05);
+      opacity:0.95;
+      z-index:1;
+    }
+
+    /* ground/platform */
+    .ground{
+      position:absolute; left:0; right:0; bottom:0; height:22%;
+      background: linear-gradient(#72b94d,#4e8b36);
+      border-top:6px solid rgba(0,0,0,0.06);
+      z-index:4;
+      display:flex;align-items:flex-end; justify-content:center;
+    }
+    .ground-inner{
+      width:92%;
+      height:84%;
+      border-radius:6px;
+      background:
+        linear-gradient(#8fd36e,#4e8b36);
+      box-shadow: inset 0 -12px 12px rgba(0,0,0,0.05);
+      position:relative;
+      overflow:visible;
+    }
+
+    /* simple house left */
+    .house{
+      position:absolute; left:6%; bottom:18%; width:18%; height:48%;
+      background:linear-gradient(#7a2e2e,#c54747);
+      border-radius:6px;
+      z-index:3;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.08);
+      display:flex;align-items:flex-end;justify-content:center;
+    }
+    .house::after{
+      content:"";
+      position:absolute; top:-18%; left:18%; width:64%; height:40%;
+      background:linear-gradient(#ffd6e6,#ff9fbe);
+      border-radius:6px;
+      transform:skewY(-6deg);
+    }
+
+    /* characters (pixel-ish blocks with faces) */
+    .character{
+      position:absolute;
+      width:72px;
+      height:96px;
+      transform:translateX(-50%);
+      bottom:18%; /* stand on platform */
+      z-index:6;
+      display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+      transition: transform .08s linear;
+    }
+    .char-body{
+      width:64px;height:64px;border-radius:6px;background:#222;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      font-size:20px;
+    }
+    .char-head{
+      width:48px;height:28px;border-radius:6px;background:#fff;margin-bottom:6px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#222;
+      transform:translateY(6px);
+    }
+
+    /* left NPC (you) style */
+    .npc .char-body{ background:linear-gradient(#76d3b8,#2f9b74); color:#0b1a10; font-size:18px; }
+    .npc .char-head{ background:#ffe; color:#0b1a10; }
+
+    /* player style (right character) */
+    .player .char-body{ background:linear-gradient(#333,#111); color:#fff; }
+    .player .char-head{ background:#f0f0f0; color:#111; }
+
+    /* identification labels + date */
+    .ui-top{
+      position:absolute; left:14px; top:14px; z-index:12; display:flex;gap:10px; align-items:center;
+    }
+    .date-pill{
+      background:rgba(255,255,255,0.95); padding:8px 12px; border-radius:12px; font-weight:700; font-size:13px; box-shadow:0 6px 14px rgba(0,0,0,0.08);
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    /* interaction prompt */
+    .prompt{
+      position:absolute; z-index:20; bottom:48%; left:50%; transform:translateX(-50%) translateY(0); background:rgba(0,0,0,0.8); color:#fff; padding:8px 12px;border-radius:8px; font-size:13px; display:none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+
+    /* dialogue panel */
+    .dialogue{
+      position:fixed; left:50%; bottom:6%; transform:translateX(-50%); width:min(880px,92%); background:rgba(0,0,0,0.88); color:#fff; padding:18px;border-radius:10px; z-index:60; display:none;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+      font-size:16px;
+    }
+    .dialogue .who{ font-weight:700; margin-bottom:6px; font-family: 'Press Start 2P', monospace; font-size:12px; color:var(--accent); }
+    .dialogue .text{ min-height:48px; line-height:1.4; white-space:pre-wrap; font-family: 'Roboto', sans-serif; letter-spacing:0.2px; }
+    .dialogue .actions{ margin-top:12px; display:flex; gap:8px; justify-content:flex-end; }
+    .btn{ background:var(--accent); color:#fff; padding:8px 12px;border-radius:8px;border:none; cursor:pointer; font-weight:700; font-family: 'Press Start 2P', monospace; font-size:12px; }
+
+    /* instructions */
+    .instructions{
+      position:absolute; right:16px; top:16px; z-index:12; background:rgba(255,255,255,0.94); padding:10px 12px; border-radius:10px; font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,0.06);
+    }
+
+    /* responsive tweaks */
+    @media (max-width:720px){
+      .character{ width:56px; height:78px; }
+      .char-body{ width:48px;height:48px; }
+      .char-head{ width:40px;height:26px; font-size:12px; }
+      .dialogue{ bottom:4%; font-size:14px; }
+      .date-pill{ font-size:10px; padding:6px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="stage" id="stage" role="application" aria-label="Game scene">
+      <div class="sky" aria-hidden="true"></div>
+      <div class="mountains" aria-hidden="true"></div>
+
+      <div class="house" aria-hidden="true"></div>
+
+      <div class="ground" aria-hidden="true">
+        <div class="ground-inner" aria-hidden="true"></div>
+      </div>
+
+      <div class="ui-top" aria-hidden="false">
+        <div class="date-pill" id="date">June 25, 2025</div>
+      </div>
+
+      <div class="instructions" aria-hidden="false">
+        Controls: ← / → or A / D to move. <strong>Press E</strong> to interact when near the NPC.
+      </div>
+
+      <!-- NPC (left) -->
+      <div class="character npc" id="npc" style="left:12%;">
+        <div class="char-head">😊</div>
+        <div class="char-body">YOU</div>
+      </div>
+
+      <!-- Player (right, controllable) -->
+      <div class="character player" id="player" style="left:84%">
+        <div class="char-head">🙂</div>
+        <div class="char-body">ME</div>
+      </div>
+
+      <div class="prompt" id="prompt">Press E to talk</div>
+    </div>
+
+    <!-- Dialogue panel -->
+    <div class="dialogue" id="dialogue" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="who" id="dialogueWho">YOU</div>
+      <div class="text" id="dialogueText"></div>
+      <div class="actions">
+        <button class="btn" id="dialogueNext">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Elements
+    const player = document.getElementById('player');
+    const npc = document.getElementById('npc');
+    const stage = document.getElementById('stage');
+    const prompt = document.getElementById('prompt');
+    const dialogue = document.getElementById('dialogue');
+    const dialogueWho = document.getElementById('dialogueWho');
+    const dialogueText = document.getElementById('dialogueText');
+    const dialogueNext = document.getElementById('dialogueNext');
+
+    // Player state
+    let playerX = 84; // percent left
+    const speed = 0.9; // percent per frame when key held
+    let movingLeft = false;
+    let movingRight = false;
+    let inDialogue = false;
+
+    // Interaction distance (in percent of stage width)
+    const interactThreshold = 10; // percent
+
+    // Dialogues (sequence)
+    const dialogueData = [
+      { who: 'YOU', text: "Oh! You're here... I didn't expect you'd come this way." },
+      { who: 'ME', text: "I followed the map... and somehow we ended up at the same place." },
+      { who: 'YOU', text: "June 25, 2025 — the day everything began. Remember?" },
+      { who: 'ME', text: "I remember. Shall we go together?" }
+    ];
+    let dialogIndex = 0;
+    let typingCanceler = null;
+
+    // Utility: set element left in percent
+    function setLeftPercent(el, pct) {
+      el.style.left = pct + '%';
+    }
+
+    // Movement loop
+    function loop() {
+      if (!inDialogue) {
+        if (movingLeft) { playerX = Math.max(4, playerX - speed); }
+        if (movingRight) { playerX = Math.min(96, playerX + speed); }
+        setLeftPercent(player, playerX);
+      }
+      // check proximity
+      const npcX = parseFloat(getComputedStyle(npc).left);
+      const dist = Math.abs(playerX - npcX);
+      if (dist <= interactThreshold && !inDialogue) {
+        prompt.style.display = 'block';
+        // position prompt above player
+        const rect = stage.getBoundingClientRect();
+        const px = rect.left + (playerX / 100) * rect.width;
+        prompt.style.left = px + 'px';
+        prompt.style.bottom = rect.height * 0.48 + 'px';
+      } else {
+        prompt.style.display = 'none';
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    // Start loop
+    requestAnimationFrame(loop);
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (inDialogue) {
+        // allow Enter/Space to advance dialogue
+        if (e.key === 'Enter' || e.code === 'Space') {
+          e.preventDefault();
+          clickNext();
+        }
+        return;
+      }
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+        movingLeft = true;
+      }
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+        movingRight = true;
+      }
+      if (e.key.toLowerCase() === 'e') {
+        // try open dialogue if near
+        tryOpenDialogue();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+        movingLeft = false;
+      }
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+        movingRight = false;
+      }
+    });
+
+    // Click prompt to talk
+    prompt.addEventListener('click', tryOpenDialogue);
+
+    function tryOpenDialogue() {
+      const npcX = parseFloat(getComputedStyle(npc).left);
+      const dist = Math.abs(playerX - npcX);
+      if (dist <= interactThreshold) {
+        openDialogue();
+      } else {
+        // optionally play a "too far" nudge
+      }
+    }
+
+    // Dialogue control
+    function openDialogue() {
+      inDialogue = true;
+      dialogue.style.display = 'block';
+      dialogue.setAttribute('aria-hidden','false');
+      dialogIndex = 0;
+      startTypingCurrent();
+    }
+
+    function closeDialogue() {
+      inDialogue = false;
+      dialogue.style.display = 'none';
+      dialogue.setAttribute('aria-hidden','true');
+      // small focus back to stage
+      player.focus();
+    }
+
+    // typing function
+    function startTypingCurrent() {
+      const item = dialogueData[dialogIndex];
+      dialogueWho.textContent = item.who;
+      typeText(item.text, dialogueText, 18, () => {
+        // after typing completes, the Next button is ready
+        dialogueNext.focus();
+      });
+    }
+
+    function clickNext() {
+      if (typingCanceler) {
+        // If still typing, skip to full text
+        typingCanceler.finish();
+        return;
+      }
+      dialogIndex++;
+      if (dialogIndex >= dialogueData.length) {
+        // end dialogue
+        closeDialogue();
+        return;
+      }
+      // start next
+      dialogueText.textContent = '';
+      startTypingCurrent();
+    }
+
+    dialogueNext.addEventListener('click', clickNext);
+
+    // Typewriter: types string into element, returns control handles
+    function typeText(text, el, speed = 24, done) {
+      el.textContent = '';
+      let i = 0;
+      let finished = false;
+      const handle = {
+        finish() {
+          if (finished) return;
+          finished = true;
+          i = text.length;
+          el.textContent = text;
+          cleanup();
+        }
+      };
+      typingCanceler = handle;
+      function tick() {
+        if (i <= text.length && !finished) {
+          el.textContent = text.slice(0, i);
+          i++;
+          if (i <= text.length) {
+            timer = setTimeout(tick, speed);
+          } else {
+            finished = true;
+            cleanup();
+          }
+        }
+      }
+      let timer = setTimeout(tick, speed);
+      function cleanup() {
+        clearTimeout(timer);
+        typingCanceler = null;
+        if (done) done();
+      }
+      return handle;
+    }
+
+    // Make clicking outside not close dialogue accidentally
+    dialogue.addEventListener('click', (e) => e.stopPropagation());
+    document.addEventListener('click', () => { /* no-op */ });
+
+    // Ensure prompt is keyboard-accessible: focusable element
+    prompt.tabIndex = 0;
+    prompt.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tryOpenDialogue(); } });
+
+    // Initial accessibility focus
+    window.addEventListener('load', () => {
+      // subtle instructional focus
+      document.body.focus();
+    });
+
+    // Optional: click-to-move on stage (small convenience)
+    stage.addEventListener('click', (e) => {
+      if (inDialogue) return;
+      const rect = stage.getBoundingClientRect();
+      const clickPct = ((e.clientX - rect.left) / rect.width) * 100;
+      // move player towards clicked x by a step
+      const dir = clickPct < playerX ? -1 : 1;
+      // nudge player
+      playerX = Math.min(96, Math.max(4, playerX + dir * 6));
+      setLeftPercent(player, playerX);
+    });
+
+    // For convenience on mobile: show a simple "Talk" when near
+    // (Already handled by prompt click/tap)
+
+    // Expose for debugging / integration
+    window._scene = { openDialogue, closeDialogue, setPlayerX: (p)=>{ playerX = p; setLeftPercent(player, playerX); } };
+
+  </script>
+</body>
+</html>
