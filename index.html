@@ -358,103 +358,97 @@
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFriendsCollapsed(!friendsCollapsed); }
     });
 
-    // Intro text / black screen behavior
-    const introTextLines = [
-      "In a thousand small moments, you found me",
-      "Together we leveled up",
-      "Press continue to begin the next chapter."
-    ];
+<!-- Intro full-screen scene (black screen with intro line) -->
+<div class="intro-scene" id="introScene" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="intro-box">
+    <div id="introLine" class="intro-line" aria-live="polite"></div>
+    <!-- hidden by default; will be shown after typing finishes -->
+    <button id="introContinue" class="intro-continue" aria-label="Continue into the story" style="display:none">Continue</button>
+  </div>
+</div>
 
-    // Simple type/fade effect for the intro line(s)
-    function showIntroScene() {
-      introScene.classList.add('show');
-      introScene.setAttribute('aria-hidden','false');
-      // Start typing first line, then allow continue
-      typeLines(introTextLines, introLine, 36, () => {
-        introLine.classList.add('visible');
-        introContinue.focus();
-      });
-    }
+<script>
+  // Elements
+  const introScene = document.getElementById('introScene');
+  const introLine = document.getElementById('introLine');
+  const introContinue = document.getElementById('introContinue');
 
-    // Typing helper (types lines sequentially into the element)
-    function typeLines(lines, element, speed = 40, done) {
+  // Intro text lines
+  const introTextLines = [
+    "In a thousand small moments, you found me.",
+    "Together we leveled up across nights and cities.",
+    "Now press continue to begin the next chapter."
+  ];
+
+  // Show the intro scene and start typing
+  function showIntroScene() {
+    introScene.classList.add('show');
+    introScene.setAttribute('aria-hidden','false');
+
+    // Hide continue until typing completes
+    introContinue.style.display = 'none';
+
+    // Start typing all lines, then show continue
+    typeLines(introTextLines, introLine, 36, () => {
+      // Typing done -> reveal the Continue button
+      introContinue.style.display = 'inline-block';
+      introContinue.focus();
+    });
+  }
+
+  // Typing helper (types lines sequentially into element)
+  function typeLines(lines, element, speed = 40, done) {
+    element.textContent = '';
+    let li = 0;
+    function typeLine() {
+      if (li >= lines.length) { if (done) done(); return; }
+      const text = lines[li];
       element.textContent = '';
-      let li = 0;
-      function typeLine() {
-        if (li >= lines.length) { if (done) done(); return; }
-        const text = lines[li];
-        element.textContent = '';
-        let i = 0;
-        function tick() {
-          if (i <= text.length) {
-            element.textContent = text.slice(0,i);
-            element.classList.add('visible');
-            i++;
-            setTimeout(tick, speed);
+      let i = 0;
+      function tick() {
+        if (i <= text.length) {
+          element.textContent = text.slice(0, i);
+          i++;
+          setTimeout(tick, speed);
+        } else {
+          // small pause then next line
+          li++;
+          if (li < lines.length) {
+            setTimeout(typeLine, 450);
           } else {
-            // pause then next line (or finish)
-            li++;
-            if (li < lines.length) {
-              setTimeout(typeLine, 450);
-            } else {
-              if (done) done();
-            }
+            if (done) done();
           }
         }
-        tick();
       }
-      typeLine();
+      tick();
     }
+    typeLine();
+  }
 
-    function hideIntroScene() {
+  // When the Continue button is clicked, navigate to scene1.html
+  introContinue.addEventListener('click', () => {
+    // optional: fade intro out before navigating
+    introScene.classList.remove('show');
+    setTimeout(() => { window.location.href = 'scene1.html'; }, 320);
+  });
+
+  // Optional: allow Enter/Space to navigate once the button is visible
+  document.addEventListener('keydown', (e) => {
+    const continueVisible = introContinue.style.display !== 'none';
+    if ((e.key === 'Enter' || e.code === 'Space') && introScene.classList.contains('show') && continueVisible) {
+      e.preventDefault();
       introScene.classList.remove('show');
-      introScene.setAttribute('aria-hidden','true');
-      // placeholder for loading real scene:
-      goToNextScene();
+      setTimeout(() => { window.location.href = 'scene1.html'; }, 320);
     }
-
-    // Start flow: when start pressed, show intro screen
-    function openStart() {
-      // collapse friends to reveal screen nice and tidy
-      setFriendsCollapsed(true);
-      // small delay for collapse animation, then show intro
-      setTimeout(() => showIntroScene(), 220);
+    // Escape can also skip (optional)
+    if (e.key === 'Escape' && introScene.classList.contains('show')) {
+      introScene.classList.remove('show');
+      setTimeout(() => { window.location.href = 'scene 1.html'; }, 320);
     }
+  });
 
-    // Hook when "Continue" in intro is pressed
-    function goToNextScene() {
-      // TODO: Replace this with actual story engine / scene loader integration.
-      // For prototype we'll just log and show a quick confirmation.
-      console.log('>> Entering first story scene (placeholder)');
-      // Example placeholder behavior:
-      alert('Next: load your first scene here (replace goToNextScene with your scene loader).');
-    }
-
-    // Event listeners
-    startBtn.addEventListener('click', openStart);
-    introContinue.addEventListener('click', hideIntroScene);
-
-    // Keyboard: Enter/Space to start; Escape to close intro
-    document.addEventListener('keydown', (e) => {
-      if ((e.key === 'Enter' || e.code === 'Space') && !introScene.classList.contains('show')) {
-        // Start if not already in intro
-        openStart();
-        e.preventDefault();
-      } else if (e.key === 'Escape' && introScene.classList.contains('show')) {
-        // Allow closing intro with Escape (and goToNextScene)
-        hideIntroScene();
-      }
-    });
-
-    // Accessibility: focus the start button on load
-    window.addEventListener('load', () => {
-      startBtn.focus();
-      setFriendsCollapsed(false);
-    });
-
-    // Expose hooks for integration
-    window.startGame = openStart;         // call to open intro
-    window.goToNextScene = goToNextScene; // call to advance to story engine
-  </script>
+  // Expose showIntroScene for your existing start flow
+  window.showIntroScene = showIntroScene;
+</script>
 </body>
 </html>
